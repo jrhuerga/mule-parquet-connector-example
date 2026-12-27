@@ -1,0 +1,55 @@
+{
+  "type": "record",
+  "name": "Employee",
+  "fields": [
+    {
+      "name": "id",
+      "type": "int"
+    },
+    {
+      "name": "name",
+      "type": "string"
+    },
+    {
+      "name": "lastName",
+      "type": "string"
+    },
+    {
+      "name": "birthDate",
+      "type": {
+        "type": "int",
+        "logicalType": "date"
+      }
+    },
+    {
+      "name": "hireDate",
+      "type": {
+        "type": "int",
+        "logicalType": "date"
+      }
+    },
+    {
+      "name": "vacations",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "Vacation",
+          "fields": [
+            {
+              "name": "startDate",
+              "type": {
+                "type": "int",
+                "logicalType": "date"
+              }
+            },
+            {
+              "name": "daysTaken",
+              "type": "int"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

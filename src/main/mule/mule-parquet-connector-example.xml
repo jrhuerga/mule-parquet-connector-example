@@ -1,14 +1,129 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:file="http://www.mulesoft.org/schema/mule/file"
+	xmlns:parquet="http://www.mulesoft.org/schema/mule/parquet"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd">
-	<flow name="mule-parquet-connector-exampleFlow" doc:id="ec4a3bbd-ea68-4281-9c73-a2d1d5db13c6" >
-		<scheduler doc:name="Scheduler" doc:id="ac529c80-cb9c-4b7c-96e5-13bcf8de1c33" >
-			<scheduling-strategy >
-				<fixed-frequency />
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/parquet http://www.mulesoft.org/schema/mule/parquet/current/mule-parquet.xsd
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<flow name="mule-parquet-connector-example-scheduler"
+		doc:id="ec4a3bcd-ea68-4281-9c73-a2d1d5db13c6">
+		<scheduler doc:name="Scheduler"
+			doc:id="ac529c80-cb9c-4b7c-96e5-13bcf8de1c33">
+			<scheduling-strategy>
+				<fixed-frequency frequency="3600" startDelay="10"
+					timeUnit="SECONDS" />
 			</scheduling-strategy>
 		</scheduler>
-		<logger level="INFO" doc:name="Logger" doc:id="d472d7f0-144c-4a66-9975-d02e42d7b83a" message="hola"/>
+		<flow-ref doc:name="Test Parquet stream operation"
+			name="mule-parquet-connector-example-stream" />
+		<!-- [STUDIO:"Test Parquet file operation"]<flow-ref doc:name="Test Parquet 
+			file operation" name="mule-parquet-connector-example-save-as-file" /> [STUDIO] -->
 	</flow>
+
+	<sub-flow name="mule-parquet-connector-example-save-as-file"
+		doc:id="6fe873e2-b410-4b3b-a809-2cb184e9f140">
+		<flow-ref doc:name="Create generated dataset"
+			name="mule-parquet-connector-example-create-dataset" />
+		<set-variable variableName="parquetFilePath"
+			value="#[server.tmpDir ++ 'employees.parquet']"
+			doc:name="Set absolute temporary file path" />
+		<ee:transform doc:name="Convert JSON dataset to Avro"
+			doc:id="b3a7ea82-8004-4e77-ae55-d4fa2fd8d9ce">
+			<ee:message>
+				<ee:set-payload
+					resource="dwl/convertEmployeesToAvro.dwl" />
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO"
+			message="Calling Parquet write-avro-to-parquet for file operation"
+			doc:name="Log before file write" />
+		<parquet:write-avro-to-parquet
+			doc:name="Write Avro to Parquet - File"
+			doc:id="79c295e5-2d20-4392-8a9c-8bb96e3f10ed"
+			parquetFilePath="#[vars.parquetFilePath]" codec="SNAPPY" />
+		<set-variable variableName="parquetResultKind"
+			value="file" doc:name="Set file result kind" />
+		<logger level="INFO"
+			message="Calling Parquet read-parquet for file operation"
+			doc:name="Log before file read" />
+		<parquet:read-parquet
+			doc:name="Read Parquet - File"
+			doc:id="7ca1c815-8561-4a1f-862a-5d22c7cb93b6"
+			parquetFilePath="#[vars.parquetFilePath]" />
+		<set-variable variableName="parquetResult"
+			value="#[payload]" doc:name="Save file read result" />
+		<flow-ref doc:name="Validate file result"
+			name="mule-parquet-connector-example-validate-results" />
+		<file:delete doc:name="Delete temporary Parquet file"
+			path="#[vars.parquetFilePath]" />
+	</sub-flow>
+
+	<sub-flow name="mule-parquet-connector-example-stream"
+		doc:id="ca344c67-a05e-4537-a5bb-fc76c823244b">
+		<flow-ref doc:name="Create generated dataset"
+			name="mule-parquet-connector-example-create-dataset" />
+		<ee:transform doc:name="Convert JSON dataset to Avro"
+			doc:id="82d44d3c-cee9-4817-a7bc-efc7b58dc4c8">
+			<ee:message>
+				<ee:set-payload
+					resource="dwl/convertEmployeesToAvro.dwl" />
+			</ee:message>
+		</ee:transform>
+		<set-variable variableName="avroStream"
+			value="#[payload]" doc:name="Save generated Avro stream" />
+		<logger level="INFO"
+			message="Calling Parquet write-avro-to-parquet-stream"
+			doc:name="Log before stream write" />
+		<parquet:write-avro-to-parquet-stream
+			doc:name="Write Avro to Parquet - Stream"
+			doc:id="a9951a98-b24f-4af0-8aef-70db134e24a0"
+			body="#[vars.avroStream]" codec="SNAPPY" />
+		<set-variable variableName="streamParquet"
+			value="#[payload]" doc:name="Save stream Parquet" />
+		<set-variable variableName="parquetResultKind"
+			value="stream" doc:name="Set stream result kind" />
+		<logger level="INFO"
+			message="Calling Parquet read-parquet-stream for stream operation"
+			doc:name="Log before stream read" />
+		<parquet:read-parquet-stream
+			doc:name="Read Parquet - Stream"
+			doc:id="c203ba0e-7314-472a-bad1-2b5854510855"
+			body="#[vars.streamParquet]" />
+		<set-variable variableName="parquetResult"
+			value="#[payload]" doc:name="Save stream read result" />
+		<flow-ref doc:name="Validate stream result"
+			name="mule-parquet-connector-example-validate-results" />
+	</sub-flow>
+
+	<sub-flow name="mule-parquet-connector-example-create-dataset"
+		doc:id="c2e25b5d-d96c-4987-9d21-a68085a89c93">
+		<ee:transform doc:name="Generate 5000 employees"
+			doc:id="db4b66fd-4fda-44e6-abb3-0a36990035d5">
+			<ee:message>
+				<ee:set-payload resource="dwl/generateEmployees.dwl" />
+			</ee:message>
+		</ee:transform>
+		<set-variable variableName="originalEmployees"
+			value="#[payload]" doc:name="Save generated golden dataset" />
+	</sub-flow>
+
+	<sub-flow
+		name="mule-parquet-connector-example-validate-results"
+		doc:id="68893cef-c539-48bc-8123-1cbcf932156d">
+		<ee:transform doc:name="Compare and report"
+			doc:id="2a71e7e1-4b13-40ab-a5dd-31c7e7e3aa84">
+			<ee:message>
+				<ee:set-payload
+					resource="dwl/validateParquetResult.dwl" />
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO"
+			message="#[%dw 2.0&#10;output application/json&#10;---&#10;'Parquet validation (' ++ vars.parquetResultKind ++ '): status=' ++ payload.status ++ ', returnedRecordShape=' ++ payload.returnedRecordShape.status ++ ', employees=' ++ (payload.actual.employeeCount as String) ++ ', vacationDays=' ++ (payload.actual.vacationDays as String) ++ ', averageTenureYears=' ++ (payload.actual.averageTenureYears as String)]"
+			doc:name="Log validation report" />
+	</sub-flow>
 </mule>

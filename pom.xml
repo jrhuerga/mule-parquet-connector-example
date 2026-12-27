@@ -2,9 +2,10 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
-	<groupId>com.mycompany</groupId>
+	<!-- Make sure groupId matches your Anypoint Exchange organization ID -->
+	<groupId>e6a7c035-5cfb-43ec-9cdd-2356260b91e0</groupId>
 	<artifactId>mule-parquet-connector-example</artifactId>
-	<version>1.0.0-SNAPSHOT</version>
+	<version>0.1.0-SNAPSHOT</version>
 	<packaging>mule-application</packaging>
 
 	<name>mule-parquet-connector-example</name>
@@ -12,9 +13,21 @@
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-
 		<app.runtime>4.13.2</app.runtime>
 		<mule.maven.plugin.version>4.10.4</mule.maven.plugin.version>
+		<!-- The organization ID here should be the same as the organization ID in the groupId -->
+		<exchange.organizationId>e6a7c035-5cfb-43ec-9cdd-2356260b91e0</exchange.organizationId>
+	 	<cloudhub2.uri>https://anypoint.mulesoft.com</cloudhub2.uri>
+        <cloudhub2.provider>MC</cloudhub2.provider>
+		<!-- Replace Sandbox with the name of the environment -->
+        <cloudhub2.environment>Sandbox</cloudhub2.environment>
+		<!-- Replace my-private-space with the name of your private or public space -->
+        <cloudhub2.target>my-private-space</cloudhub2.target>
+        <cloudhub2.replicas>1</cloudhub2.replicas>
+        <cloudhub2.vcores>0.1</cloudhub2.vcores>
+        <cloudhub2.javaVersion>17</cloudhub2.javaVersion>
+        <cloudhub2.releaseChannel>EDGE</cloudhub2.releaseChannel>
+        <cloudhub2.server>anypoint-exchange-v3</cloudhub2.server>
 	</properties>
 
 	<build>
@@ -29,6 +42,22 @@
 				<artifactId>mule-maven-plugin</artifactId>
 				<version>${mule.maven.plugin.version}</version>
 				<extensions>true</extensions>
+				<configuration>
+					<classifier>mule-application</classifier>
+					<cloudhub2Deployment>
+						<uri>${cloudhub2.uri}</uri>
+						<provider>${cloudhub2.provider}</provider>
+						<environment>${cloudhub2.environment}</environment>
+						<target>${cloudhub2.target}</target>
+						<muleVersion>${app.runtime}</muleVersion>
+						<javaVersion>${cloudhub2.javaVersion}</javaVersion>
+						<releaseChannel>${cloudhub2.releaseChannel}</releaseChannel>
+						<server>${cloudhub2.server}</server>
+						<applicationName>${project.artifactId}</applicationName>
+						<replicas>${cloudhub2.replicas}</replicas>
+						<vCores>${cloudhub2.vcores}</vCores>
+					</cloudhub2Deployment>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>
@@ -45,6 +74,24 @@
 			<artifactId>mule-sockets-connector</artifactId>
 			<version>1.2.10</version>
 			<classifier>mule-plugin</classifier>
+		</dependency>
+		<dependency>
+			<groupId>${exchange.organizationId}</groupId>
+			<artifactId>mule-parquet-connector</artifactId>
+			<version>0.1.0-SNAPSHOT</version>
+			<classifier>mule-plugin</classifier>
+		</dependency>
+		<dependency>
+			<groupId>org.mule.connectors</groupId>
+			<artifactId>mule-file-connector</artifactId>
+			<version>1.5.7</version>
+			<classifier>mule-plugin</classifier>
+		</dependency>
+		<dependency>
+			<groupId>68ef9520-24e9-4cf2-b2f5-620025690913</groupId>
+			<artifactId>data-weave-mock-data-generators-library</artifactId>
+			<version>1.0.0</version>
+			<classifier>dw-library</classifier>
 		</dependency>
 	</dependencies>
 
@@ -75,4 +122,16 @@
 		</pluginRepository>
 	</pluginRepositories>
 
+	<distributionManagement>
+		<repository>
+			<id>anypoint-exchange-v3</id>
+			<name>Corporate Repository</name>
+			<url>https://maven.anypoint.mulesoft.com/api/v3/organizations/${exchange.organizationId}/maven</url>
+		</repository>
+		<snapshotRepository>
+			<id>anypoint-exchange-v3</id>
+			<name>Corporate Snapshots Repository</name>
+			<url>https://maven.anypoint.mulesoft.com/api/v3/organizations/${exchange.organizationId}/maven</url>
+		</snapshotRepository>
+	</distributionManagement>
 </project>
