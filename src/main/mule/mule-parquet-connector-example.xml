@@ -21,8 +21,8 @@ http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/
 		</scheduler>
 		<flow-ref doc:name="Test Parquet stream operation"
 			name="mule-parquet-connector-example-stream" />
-		<!-- [STUDIO:"Test Parquet file operation"]<flow-ref doc:name="Test Parquet 
-			file operation" name="mule-parquet-connector-example-save-as-file" /> [STUDIO] -->
+		<flow-ref doc:name="Test Parquet 
+			file operation" name="mule-parquet-connector-example-save-as-file" />
 	</flow>
 
 	<sub-flow name="mule-parquet-connector-example-save-as-file"
@@ -30,7 +30,7 @@ http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/
 		<flow-ref doc:name="Create generated dataset"
 			name="mule-parquet-connector-example-create-dataset" />
 		<set-variable variableName="parquetFilePath"
-			value="#[server.tmpDir ++ 'employees.parquet']"
+			value="#[server.tmpDir ++ 'employees' ++ (now() as String {format: &quot;yyyyMMdd'T'HHmmssSSS&quot;}) ++ '.parquet']"
 			doc:name="Set absolute temporary file path" />
 		<ee:transform doc:name="Convert JSON dataset to Avro"
 			doc:id="b3a7ea82-8004-4e77-ae55-d4fa2fd8d9ce">
