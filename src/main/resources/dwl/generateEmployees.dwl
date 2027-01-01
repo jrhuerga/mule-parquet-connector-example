@@ -4,11 +4,12 @@ import pickRandom, randomIntWithBase from mocks::helpers::RandomHelpers
 import FIRST_NAMES, LAST_NAMES from mocks::constants::DataConstants
 
 var today = now() as Date
+var employeeCount = (vars.employeeCount default 5000) as Number
 // Generate an age-based period from a minimum and maximum year
 fun agePeriod(base: Number, top: Number) =
 	(("P" ++ (randomIntWithBase(base, top) as String) ++ "Y") as Period)
 ---
-1 to 5000 map (value, index) -> {
+1 to employeeCount map (value, index) -> {
 	id: index + 1,
 	name: pickRandom(FIRST_NAMES),
 	lastName: pickRandom(LAST_NAMES),
