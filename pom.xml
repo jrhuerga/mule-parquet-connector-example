@@ -5,7 +5,7 @@
 	<!-- Make sure groupId matches your Anypoint Exchange organization ID -->
 	<groupId>e6a7c035-5cfb-43ec-9cdd-2356260b91e0</groupId>
 	<artifactId>mule-parquet-connector-example</artifactId>
-	<version>0.1.1-SNAPSHOT</version>
+	<version>0.1.5-SNAPSHOT</version>
 	<packaging>mule-application</packaging>
 
 	<name>mule-parquet-connector-example</name>
@@ -13,7 +13,7 @@
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-		<app.runtime>4.13.2</app.runtime>
+		<app.runtime>4.9.9</app.runtime>
 		<mule.maven.plugin.version>4.10.4</mule.maven.plugin.version>
 		<!-- The organization ID here should be the same as the organization ID in the groupId -->
 		<exchange.organizationId>e6a7c035-5cfb-43ec-9cdd-2356260b91e0</exchange.organizationId>
@@ -26,7 +26,7 @@
         <cloudhub2.replicas>1</cloudhub2.replicas>
         <cloudhub2.vcores>0.1</cloudhub2.vcores>
         <cloudhub2.javaVersion>17</cloudhub2.javaVersion>
-        <cloudhub2.releaseChannel>EDGE</cloudhub2.releaseChannel>
+        <cloudhub2.releaseChannel>LTS</cloudhub2.releaseChannel>
         <cloudhub2.server>anypoint-exchange-v3</cloudhub2.server>
 	</properties>
 
@@ -35,7 +35,7 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-clean-plugin</artifactId>
-				<version>3.2.0</version>
+				<version>3.5.0</version>
 			</plugin>
 			<plugin>
 				<groupId>org.mule.tools.maven</groupId>
@@ -78,7 +78,7 @@
 		<dependency>
 			<groupId>${exchange.organizationId}</groupId>
 			<artifactId>mule-parquet-connector</artifactId>
-			<version>0.1.1-SNAPSHOT</version>
+			<version>0.1.5-SNAPSHOT</version>
 			<classifier>mule-plugin</classifier>
 		</dependency>
 		<dependency>
