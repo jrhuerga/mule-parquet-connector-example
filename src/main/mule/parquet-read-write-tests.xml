@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:parquet="http://www.mulesoft.org/schema/mule/parquet"
+	xmlns:file="http://www.mulesoft.org/schema/mule/file"
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/parquet http://www.mulesoft.org/schema/mule/parquet/current/mule-parquet.xsd
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd">
+
+	<flow name="parquet-test-file" doc:name="Test Parquet file round trip">
+		<logger level="INFO" message="Starting Parquet file round trip test"
+			doc:name="Log file test start" />
+		<set-variable variableName="employeeCount" value="#[5000]" doc:name="Set employee count" />
+		<flow-ref name="employees-create-dataset" doc:name="Create employee dataset" />
+		<flow-ref name="employees-convert-to-avro" doc:name="Convert employees to Avro" />
+		<set-variable variableName="parquetFilePath"
+			value="#[%dw 2.0&#10;output application/java&#10;var separator = if (endsWith(server.tmpDir, '/') or endsWith(server.tmpDir, '\\')) '' else '/'&#10;---&#10;server.tmpDir ++ separator ++ 'employees' ++ (now() as String {format: &quot;yyyyMMdd'T'HHmmssSSS&quot;}) ++ '.parquet']"
+			doc:name="Set temporary file path" />
+		<logger level="INFO" message="Calling Parquet write-avro-to-parquet for file operation"
+			doc:name="Log file write start" />
+		<parquet:write-avro-to-parquet
+			parquetFilePath="#[vars.parquetFilePath]" codec="SNAPPY"
+			doc:name="Write employee data to file" />
+		<set-variable variableName="parquetResultKind" value="file" doc:name="Set file result type" />
+		<logger level="INFO" message="Calling Parquet read-parquet for file operation"
+			doc:name="Log file read start" />
+		<parquet:read-parquet parquetFilePath="#[vars.parquetFilePath]"
+			doc:name="Read employee data from file" />
+		<set-variable variableName="parquetResult" value="#[payload]" doc:name="Save file read result" />
+		<flow-ref name="employees-validate-results" doc:name="Validate file read result" />
+		<file:delete path="#[vars.parquetFilePath]" doc:name="Delete temporary Parquet file" />
+		<error-handler>
+			<on-error-continue doc:name="Continue after file test failure">
+				<logger level="ERROR"
+					message="#['Parquet file test failed: ' ++ (error.description default 'Unknown error')]"
+					doc:name="Log file test failure" />
+			</on-error-continue>
+		</error-handler>
+	</flow>
+
+	<flow name="parquet-test-stream" doc:name="Test Parquet stream round trip">
+		<logger level="INFO" message="Starting Parquet stream round trip test"
+			doc:name="Log stream test start" />
+		<set-variable variableName="employeeCount" value="#[5000]" doc:name="Set employee count" />
+		<flow-ref name="employees-create-dataset" doc:name="Create employee dataset" />
+		<flow-ref name="employees-convert-to-avro" doc:name="Convert employees to Avro" />
+		<set-variable variableName="avroStream" value="#[payload]" doc:name="Save Avro stream" />
+		<logger level="INFO" message="Calling Parquet write-avro-to-parquet-stream"
+			doc:name="Log stream write start" />
+		<parquet:write-avro-to-parquet-stream
+			body="#[vars.avroStream]" codec="SNAPPY"
+			doc:name="Write employee data to stream" />
+		<set-variable variableName="streamParquet" value="#[payload]" doc:name="Save Parquet stream" />
+		<set-variable variableName="parquetResultKind" value="stream" doc:name="Set stream result type" />
+		<logger level="INFO" message="Calling Parquet read-parquet-stream"
+			doc:name="Log stream read start" />
+		<parquet:read-parquet-stream body="#[vars.streamParquet]"
+			doc:name="Read employee data from stream" />
+		<set-variable variableName="parquetResult" value="#[payload]" doc:name="Save stream read result" />
+		<flow-ref name="employees-validate-results" doc:name="Validate stream read result" />
+		<error-handler>
+			<on-error-continue doc:name="Continue after stream test failure">
+				<logger level="ERROR"
+					message="#['Parquet stream test failed: ' ++ (error.description default 'Unknown error')]"
+					doc:name="Log stream test failure" />
+			</on-error-continue>
+		</error-handler>
+	</flow>
+</mule>

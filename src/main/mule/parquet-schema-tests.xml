@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:parquet="http://www.mulesoft.org/schema/mule/parquet"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/parquet http://www.mulesoft.org/schema/mule/parquet/current/mule-parquet.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+	<flow name="parquet-test-schema" doc:name="Test Parquet schema">
+		<logger level="INFO" message="Starting Parquet schema test"
+			doc:name="Log schema test start" />
+		<set-variable variableName="employeeCount" value="#[1]" doc:name="Set schema employee count" />
+		<ee:transform doc:name="Create schema test employee">
+			<ee:message>
+				<ee:set-payload resource="dwl/generateEmployees.dwl"
+					doc:name="Generate one employee" />
+			</ee:message>
+		</ee:transform>
+		<flow-ref name="employees-convert-to-avro" doc:name="Convert employee to Avro" />
+		<parquet:write-avro-to-parquet-stream codec="SNAPPY"
+			doc:name="Write schema test stream" />
+		<set-variable variableName="schemaParquetStream" value="#[payload]"
+			doc:name="Save schema test stream" />
+		<parquet:get-parquet-schema body="#[vars.schemaParquetStream]"
+			doc:name="Get schema from stream" />
+		<set-variable variableName="parquetSchema" value="#[payload]"
+			doc:name="Save returned Parquet schema" />
+		<ee:transform doc:name="Validate returned schema">
+			<ee:message>
+				<ee:set-payload resource="dwl/validateParquetSchema.dwl"
+					doc:name="Build schema validation report" />
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO"
+			message="#[%dw 2.0&#10;output application/json&#10;---&#10;'Parquet schema validation: status=' ++ payload.status ++ ', record=' ++ (payload.recordName default 'null') ++ ', employeeFields=' ++ (payload.employeeFields joinBy ',') ++ ', missingEmployeeFields=' ++ (payload.missingEmployeeFields joinBy ',') ++ ', vacationFields=' ++ (payload.vacationFields joinBy ',') ++ ', missingVacationFields=' ++ (payload.missingVacationFields joinBy ',') ++ ', birthDate=' ++ (payload.birthDateLogicalType default 'null') ++ ', startDate=' ++ (payload.startDateLogicalType default 'null')]"
+			doc:name="Log schema validation report" />
+		<error-handler>
+			<on-error-continue doc:name="Continue after schema test failure">
+				<logger level="ERROR"
+					message="#['Parquet schema test failed: ' ++ (error.description default 'Unknown error')]"
+					doc:name="Log schema test failure" />
+			</on-error-continue>
+		</error-handler>
+	</flow>
+</mule>

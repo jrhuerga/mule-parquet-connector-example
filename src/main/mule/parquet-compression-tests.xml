@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:parquet="http://www.mulesoft.org/schema/mule/parquet"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/parquet http://www.mulesoft.org/schema/mule/parquet/current/mule-parquet.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+	<flow name="compression-test-suite" doc:name="Run compression test suite">
+		<logger level="INFO" message="Starting Parquet compression test suite"
+			doc:name="Log compression suite start" />
+		<flow-ref name="compression-uncompressed" doc:name="Run uncompressed test" />
+		<flow-ref name="compression-snappy" doc:name="Run Snappy test" />
+		<flow-ref name="compression-gzip" doc:name="Run GZIP test" />
+		<flow-ref name="compression-zstd" doc:name="Run ZSTD test" />
+		<flow-ref name="compression-lz4" doc:name="Run LZ4 test" />
+		<flow-ref name="compression-lzo" doc:name="Run LZO test" />
+		<flow-ref name="compression-brotli" doc:name="Run Brotli test" />
+		<error-handler>
+			<on-error-continue doc:name="Continue after compression suite failure">
+				<logger level="ERROR"
+					message="#['Parquet compression suite failed: ' ++ (error.description default 'Unknown error')]"
+					doc:name="Log compression suite failure" />
+			</on-error-continue>
+		</error-handler>
+	</flow>
+
+	<sub-flow name="compression-test" doc:name="Test selected compression codec">
+		<logger level="INFO"
+			message="#['Starting Parquet compression test with codec ' ++ vars.compressionCodec]"
+			doc:name="Log selected codec test start" />
+		<set-variable variableName="employeeCount" value="#[10]" doc:name="Set compression employee count" />
+		<ee:transform doc:name="Generate compression employees">
+			<ee:message>
+				<ee:set-payload resource="dwl/generateEmployees.dwl"
+					doc:name="Generate ten employee records" />
+			</ee:message>
+		</ee:transform>
+		<flow-ref name="employees-convert-to-avro" doc:name="Convert employees to Avro" />
+		<set-variable variableName="avroStream" value="#[payload]" doc:name="Save Avro stream" />
+		<parquet:write-avro-to-parquet-stream
+			body="#[vars.avroStream]"
+			codec="#[vars.compressionCodec]"
+			doc:name="Write Parquet with selected codec" />
+		<set-variable variableName="parquetStream" value="#[payload]" doc:name="Save compressed stream" />
+		<parquet:read-parquet-stream
+			body="#[vars.parquetStream]"
+			doc:name="Read compressed Parquet stream" />
+		<logger level="INFO"
+			message="#[vars.compressionCodec ++ ' Parquet compression tested successfully']"
+			doc:name="Log compression success" />
+	</sub-flow>
+
+	<sub-flow name="compression-uncompressed" doc:name="Test uncompressed codec">
+		<set-variable variableName="compressionCodec" value="UNCOMPRESSED" doc:name="Set uncompressed codec" />
+		<flow-ref name="compression-test" doc:name="Run compression round trip" />
+	</sub-flow>
+	<sub-flow name="compression-snappy" doc:name="Test Snappy codec">
+		<set-variable variableName="compressionCodec" value="SNAPPY" doc:name="Set Snappy codec" />
+		<flow-ref name="compression-test" doc:name="Run compression round trip" />
+	</sub-flow>
+	<sub-flow name="compression-gzip" doc:name="Test GZIP codec">
+		<set-variable variableName="compressionCodec" value="GZIP" doc:name="Set GZIP codec" />
+		<flow-ref name="compression-test" doc:name="Run compression round trip" />
+	</sub-flow>
+	<sub-flow name="compression-zstd" doc:name="Test ZSTD codec">
+		<set-variable variableName="compressionCodec" value="ZSTD" doc:name="Set ZSTD codec" />
+		<flow-ref name="compression-test" doc:name="Run compression round trip" />
+	</sub-flow>
+	<sub-flow name="compression-lz4" doc:name="Test LZ4 codec">
+		<set-variable variableName="compressionCodec" value="LZ4" doc:name="Set LZ4 codec" />
+		<flow-ref name="compression-test" doc:name="Run compression round trip" />
+	</sub-flow>
+	<sub-flow name="compression-lzo" doc:name="Test LZO codec">
+		<set-variable variableName="compressionCodec" value="LZO" doc:name="Set LZO codec" />
+		<flow-ref name="compression-test" doc:name="Run compression round trip" />
+	</sub-flow>
+	<sub-flow name="compression-brotli" doc:name="Test Brotli codec">
+		<set-variable variableName="compressionCodec" value="BROTLI" doc:name="Set Brotli codec" />
+		<flow-ref name="compression-test" doc:name="Run compression round trip" />
+	</sub-flow>
+</mule>

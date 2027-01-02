@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd">
+
+	<flow name="main-scheduler" doc:name="Main test scheduler">
+		<scheduler doc:name="Schedule test suite">
+			<scheduling-strategy>
+				<fixed-frequency frequency="3600" startDelay="10" timeUnit="SECONDS" />
+			</scheduling-strategy>
+		</scheduler>
+		<flow-ref name="parquet-test-stream" doc:name="Run stream read write test" />
+		<flow-ref name="parquet-test-file" doc:name="Run file read write test" />
+		<flow-ref name="parquet-test-schema" doc:name="Run schema validation test" />
+		<flow-ref name="compression-test-suite" doc:name="Run compression test suite" />
+	</flow>
+</mule>

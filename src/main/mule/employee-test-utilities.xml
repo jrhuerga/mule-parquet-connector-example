@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+	<sub-flow name="employees-create-dataset" doc:name="Create employee dataset">
+		<ee:transform doc:name="Generate employee dataset">
+			<ee:message>
+				<ee:set-payload resource="dwl/generateEmployees.dwl"
+					doc:name="Generate employee records" />
+			</ee:message>
+		</ee:transform>
+		<set-variable variableName="originalEmployees" value="#[payload]"
+			doc:name="Save original employee dataset" />
+	</sub-flow>
+
+	<sub-flow name="employees-convert-to-avro" doc:name="Convert employees to Avro">
+		<ee:transform doc:name="Convert employee JSON to Avro">
+			<ee:message>
+				<ee:set-payload resource="dwl/convertEmployeesToAvro.dwl"
+					doc:name="Build Avro employee payload" />
+			</ee:message>
+		</ee:transform>
+	</sub-flow>
+
+	<sub-flow name="employees-validate-results" doc:name="Validate employee results">
+		<ee:transform doc:name="Compare source and read data">
+			<ee:message>
+				<ee:set-payload resource="dwl/validateParquetResult.dwl"
+					doc:name="Build validation report" />
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO"
+			message="#[%dw 2.0&#10;output application/json&#10;---&#10;'Parquet validation (' ++ vars.parquetResultKind ++ '): status=' ++ payload.status ++ ', returnedRecordShape=' ++ payload.returnedRecordShape.status ++ ', employees=' ++ (payload.actual.employeeCount as String) ++ ', vacationDays=' ++ (payload.actual.vacationDays as String) ++ ', averageTenureYears=' ++ (payload.actual.averageTenureYears as String)]"
+			doc:name="Log Parquet validation report" />
+	</sub-flow>
+</mule>
